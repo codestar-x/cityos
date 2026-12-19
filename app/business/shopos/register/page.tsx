@@ -12,7 +12,7 @@ export default async function ShopOSRegisterPage() {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect("/api/auth/signin?callbackUrl=/business/shopos/register");
+    redirect("/login?callbackUrl=/business/shopos/register");
   }
 
   return (
