@@ -3,6 +3,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/src/prisma/db";
+import { findPersonByEmail } from "@/lib/identity";
 
 // Currency symbol by onboarding country (V1: display-only; amounts stay numeric).
 const COUNTRY_CURRENCY_SYMBOL: Record<string, string> = {
@@ -28,8 +29,16 @@ function slugifyStoreUrl(input: string) {
 export async function provisionShopOS(formData: any) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.personId) {
+    if (!session?.user?.email) {
       return { error: "You must be logged in to provision a store." };
+    }
+
+    // Resolve the canonical Person from the session email (never trust the
+    // JWT personId claim directly — it can be stale and violate the
+    // membership_personId_fkey constraint).
+    const person = await findPersonByEmail(session.user.email);
+    if (!person) {
+      return { error: "Person record not found for your account." };
     }
 
     const { businessName, storeUrl, country, weeklyOrders, currencies, staffCount, physicalStores } = formData;
@@ -86,7 +95,7 @@ export async function provisionShopOS(formData: any) {
 
       // 2. Add User as Owner via Membership + MembershipRole
       const ownerMembership = await tx.orm.public.Membership.create({
-        personId: session.user.personId,
+        personId: person.id,
         organizationId: org.id,
       });
       await tx.orm.public.MembershipRole.create({

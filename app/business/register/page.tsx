@@ -16,7 +16,7 @@ export default async function RegisterBusinessPage({
 }) {
   const session = await getServerSession(authOptions);
   const resolvedParams = await searchParams;
-  const initialType = (resolvedParams.type || "SCHOOL").toUpperCase();
+  const initialType = (resolvedParams.type || "RETAIL").toUpperCase();
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans flex flex-col">

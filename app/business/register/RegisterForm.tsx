@@ -85,22 +85,11 @@ export default function RegisterForm({ initialType, isLoggedIn }: { initialType:
           value={formData.type}
           onChange={e => setFormData({...formData, type: e.target.value})}
           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium text-slate-900 cursor-pointer"
+          disabled
         >
           <option value="RETAIL">Retail / Shop</option>
-          <option value="RESTAURANT">Restaurant / Cafe</option>
-          <option value="SERVICES">Service Business</option>
-          <option value="SCHOOL">School / University</option>
-          <option value="HOTEL">Hotel / Hospitality</option>
-          <option value="EVENT_ORGANIZER">Events & Venue Organizer</option>
-          <option value="HEALTHCARE">Healthcare Facility</option>
-          <option value="LOGISTICS">Logistics / Courier Fleet</option>
         </select>
-        <a
-          href="/business/restaurantos/register"
-          className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-black text-orange-600 hover:text-orange-700 transition-colors"
-        >
-          🍽️ Own a restaurant, eatery or fast food? Use the RestaurantOS registration →
-        </a>
+        <p className="text-xs text-slate-500 mt-2">Only Retail / Shop registrations are open during the pilot.</p>
       </div>
 
       <div>
