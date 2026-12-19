@@ -24,8 +24,28 @@ import pgvector from '@prisma/orm-extension-pgvector/runtime';
 import type { Contract } from './contract.d';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
-  url: process.env['DATABASE_URL']!,
-  extensions: [pgvector],
-});
+const globalForDb = globalThis as unknown as {
+  __cityosDb?: ReturnType<typeof postgres<Contract>>;
+};
+
+function createDbClient() {
+  return postgres<Contract>({
+    contractJson,
+    url: process.env['DATABASE_URL']!,
+    extensions: [pgvector],
+    // Disable on-first-use marker query: Prisma 8 caches a rejected
+    // verifyMarkerPromise for the lifetime of the server/lambda, so one
+    // transient timeout permanently breaks all queries with CONTRACT.MARKER_READ_FAILED.
+    verifyMarker: false,
+    poolOptions: {
+      connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 20000,
+    },
+  });
+}
+
+export const db = globalForDb.__cityosDb ?? createDbClient();
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForDb.__cityosDb = db;
+}
