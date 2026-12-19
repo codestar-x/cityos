@@ -6,6 +6,7 @@ import { db } from "@/src/prisma/db";
 import { provisionRestaurantOS } from "@/lib/actions/restaurantos";
 import { requireAuthenticatedAccount, requireMembership } from "@/lib/actions/tenant";
 import { BUSINESS_CREATION_ENABLED } from "@/lib/verticals-constants";
+import { findPersonByEmail } from "@/lib/identity";
 
 // Registration default: when the onboarding form doesn't specify a city, the
 // organization lands in the first active city in the registry. Explicit
@@ -321,8 +322,16 @@ export async function quickCreateBusiness(data: {
 
   const session = await getServerSession(authOptions);
 
-  if (!session?.user?.personId) {
+  if (!session?.user?.email) {
     return { error: "You must be logged in to create a business page." };
+  }
+
+  // Resolve the canonical Person from the session email (never trust the
+  // JWT personId claim directly — it can be stale and violate the
+  // membership_personId_fkey constraint).
+  const person = await findPersonByEmail(session.user.email);
+  if (!person) {
+    return { error: "Person record not found for your account." };
   }
 
   const name = (data.name || '').trim();
@@ -341,7 +350,7 @@ export async function quickCreateBusiness(data: {
     for (const existingOrg of existingOrgs) {
       const mem = await db.orm.public.Membership.where({
         organizationId: existingOrg.id,
-        personId: session.user.personId,
+        personId: person.id,
       }).all().first();
       if (mem) {
         return { error: `You already own or belong to a business page named "${name}".` };
@@ -364,7 +373,7 @@ export async function quickCreateBusiness(data: {
       });
 
       const membership = await tx.orm.public.Membership.create({
-        personId: session.user.personId,
+        personId: person.id,
         organizationId: createdOrg.id,
       });
 
