@@ -4207,3 +4207,40 @@ model OrganizationClaim {
 
   @@index([organizationId, status])
 }
+
+// ============================================================================
+// WHATSAPP AI SHOPPING AGENT
+// ============================================================================
+
+model WhatsAppSession {
+  id          String            @id @default(uuid())
+  waId        String            @unique // Customer WhatsApp ID / E.164 digits (e.g. 2348012345678)
+  personId    String?
+  profileName String?
+  mode        String            @default("AI") // "AI" | "HUMAN_HANDOVER"
+  activeOrgId String?           // Single-merchant cart scoping
+  cartJson    String            @default("[]") // JSON array of { productId, name, price, quantity, organizationId, storeName }
+  metadata    String?           // JSON for deliveryAddress, handoverReason, etc.
+  lastActiveAt DateTime         @default(now())
+  createdAt   DateTime          @default(now())
+
+  messages    WhatsAppMessage[]
+
+  @@index([personId])
+  @@index([mode, lastActiveAt])
+}
+
+model WhatsAppMessage {
+  id          String          @id @default(uuid())
+  sessionId   String
+  waMessageId String?         @unique // Meta message ID for idempotency / deduplication
+  direction   String          // "INBOUND" | "OUTBOUND"
+  role        String          // "user" | "assistant" | "human_agent"
+  content     String
+  messageType String          @default("text") // "text" | "interactive" | "image"
+  createdAt   DateTime        @default(now())
+
+  session     WhatsAppSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
